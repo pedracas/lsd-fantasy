@@ -172,6 +172,9 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:.95em}
 .acumtop .bigav{width:6em;height:6em}
 /* flying emojis */
 .fly{position:fixed;bottom:-2em;z-index:45;pointer-events:none;font-size:3.4em;text-align:center;animation:fly 3.2s ease-out forwards}
+.flytxt{font-size:1.7em;animation-duration:6.2s;max-width:30vw}
+.flytxt .bub{background:rgba(255,255,255,.95);color:#1a0b2e;font-weight:800;padding:.4em .8em;border-radius:1em 1em 1em .2em;box-shadow:0 6px 24px rgba(0,0,0,.4);line-height:1.25;word-wrap:break-word}
+.flytxt small{font-size:.55em !important;margin-top:.2em}
 .fly small{display:block;font-size:.22em;font-weight:800;color:#fff;text-shadow:0 1px 4px #000}
 @keyframes fly{0%{transform:translateY(0) scale(.6);opacity:0}10%{opacity:1}100%{transform:translateY(-85vh) scale(1.2) rotate(var(--rot));opacity:0}}
 .typed{font-size:1.6em;font-style:italic;line-height:1.45;text-align:left;max-width:48em;margin:0 auto;white-space:pre-wrap}
@@ -2577,6 +2580,8 @@ const HOF_SEED = [
   {ed: 'Jornada 4', date: '27/12/2023', speech: 'sinceramente, llevo toda la noche sin dormir pensando en este momento, solo tengo palabras de agradecimiento por valorar esta performance. Así que gracias.',
    st: [['PEDRO',25],['EMI',18],['ANDRÉS',18],['ÁNGEL',17],['ALBERTO',16],['BUBBA',16],['¡JAVI!',11],['CONTRERAS',-8e87]]},
 ];
+const HOF_DISC = [{"ALBERTO": [1, 4, 5, 2, 2, 6, 0, 6, 4, 4, 0], "CONTRERAS": [0, 3, 4, 3, 3, 3, 0, 0, 1, 2, 0], "ÁNGEL": [6, 2, 3, 1, -1, 3, 0, 2, 6, 2, 0], "BUBBA": [2, 0, 1, 0, 0, 0, 2, 1, 1, 2, 0], "EMI": [3, 5, 0, 5, 1, 3, 0, 4, 3, 4, 0], "ANDRÉS": [5, 1, 2, 6, -2, 3, 3, 3, 4, 0, 0], "PEDRO": [4, 6, 6, 4, -3, 3, 0, 5, 2, 4, 0]}, {"ALBERTO": [0, 3, 2, 1, 0, 1, 0, 2, 2, 2, 0], "CONTRERAS": [2, 7, 5, 3, 0, 1, 0, 0, 6, 2, 0], "ÁNGEL": [1, 0, 6, 0, 0, 1, 0, 1, 6, 0, 2], "BUBBA": [3, 6, 4, 3, -2, 0, 1, 0, 0, 4, 0], "EMI": [0, 3, 0, 1, 0, 1, 0, 0, 5, 4, 0], "ANDRÉS": [0, 2, 2, 2, -1, 1, 2, 0, 0, 0, 2], "¡JAVI!": [0, 0, 1, 1, 0, 1, 0, 0, 3, 0, 1], "PEDRO": [0, 5, 7, 1, 0, 1, 3, 0, 3, 2, 1]}, {"ALBERTO": [0, 4, 4, 1, 0, 1, 0, 2, 6, 3, 0], "CONTRERAS": [0, 4, 4, 2, 0, 1, 0, 1, 2, 3, 0], "ÁNGEL": [3, 3, 4, 0, -1, 1, 3, 1, 3, 3, 4], "BUBBA": [0, 2, 4, 2, -3, 1, 0, 1, 1, 5, 0], "EMI": [0, 4, 4, 1, -1, 1, 0, 1, 6, 3, 1], "ANDRÉS": [1, 1, 4, 0, 0, 1, 0, 1, 3, 3, 0], "¡JAVI!": [0, 3, 4, 1, 0, 1, 2, 1, 3, 5, 0], "PEDRO": [0, 5, 4, 2, 0, 1, 0, 1, 6, 3, 2]}, {"ALBERTO": [0, 3, 4, 1, 0, 1, 1, 2, 3, 1, 0], "CONTRERAS": [-88, -134, -908, -140000, -5000000000000000, 1, -8e+87, 2, 0, 1, 1], "ÁNGEL": [1, 2, 4, 0, -1, 1, 1, 2, 4, 1, 2], "BUBBA": [0, 3, 2, 4, 0, 1, 1, 2, 2, 1, 0], "EMI": [0, 6, 4, 3, -1, 1, 1, 2, 1, 1, 0], "ANDRÉS": [1, 2, 2, 2, 0, 1, 1, 2, 3, 1, 3], "¡JAVI!": [0, 2, 1, 0, -1, 1, 1, 2, 3, 1, 1], "PEDRO": [0, 6, 5, 5, 0, 1, 2, 2, 3, 1, 0]}];
+HOF_SEED.forEach((e, i) => { e.d = HOF_DISC[i]; });
 
 const TIEBREAKS = [
   {id: 'flex',  emoji: '💪', name: 'Batalla de flexiones', desc: 'El que más flexiones haga seguidas, gana.'},
@@ -2815,7 +2820,7 @@ function hostApp(){
         </div>
       </div></div>
       <div class="bar"><span class="sp">Atajo: barra espaciadora = botón principal</span>
-        <button class="btn gold" data-act="hof">🏛️ Hall of Fame</button><button class="btn" data-act="acum">📈 Acumulado</button>
+        <button class="btn gold" data-act="hof">🏛️ Hall of Fame</button><button class="btn" data-act="acum">📈 Acumulado</button><button class="btn" data-act="hist">📜 Historial</button>
         ${started ? `<button class="btn" data-act="reset">${resetArm ? '⚠️ Pulsa otra vez para borrar' : '🗑️ Nueva jornada'}</button><button class="btn pri" data-act="resume" data-primary>▶️ Continuar jornada</button>`
                   : `<button class="btn pri" data-act="start" data-primary>🚀 ¡Empezar la jornada!</button>`}
       </div>`;
@@ -3036,7 +3041,7 @@ function hostApp(){
     const dots = Array.from({length: n + 1}, (_, i) => `<span class="${i === hofI ? 'on' : ''}"></span>`).join('');
     return `<div class="wrap"><div class="logo" style="font-size:2.8em;margin-top:0">🏛️ HALL OF FAME</div><div class="logo-sub" style="margin-bottom:.6em">${esc(S.title)}</div>
       <div class="hof">${body}<div class="hofdots">${dots}</div></div></div>
-      <div class="bar"><button class="btn" data-act="hof-exit">⬅ Salir</button><button class="btn" data-act="acum">📈 Acumulado</button><span class="sp">← → para moverte</span>
+      <div class="bar"><button class="btn" data-act="hof-exit">⬅ Salir</button><button class="btn" data-act="acum">📈 Acumulado</button><button class="btn" data-act="hist">📜 Historial</button><span class="sp">← → para moverte</span>
         <button class="btn" data-act="hof-prev" data-secondary ${hofI === 0 ? 'disabled' : ''}>◀ Anterior</button>
         <button class="btn pri" data-act="hof-next" data-primary ${hofI >= last ? 'disabled' : ''}>${hofI === n - 1 ? 'Palmarés 👑' : 'Siguiente ▶'}</button></div>`;
   }
@@ -3044,13 +3049,14 @@ function hostApp(){
     const g = galaOrder(); const st = g.map(r => [P(r.id).name, r.pts, r.pos]);
     const entry = {ed: 'Jornada ' + (HOF.length + 1), date: new Date().toLocaleDateString('es-ES'), speech: S.speech || '', st};
     if (S.tb.winner && S.tb.method) entry.note = 'Desempate: ' + S.tb.method;
+    entry.d = {}; S.people.forEach(p => entry.d[p.name] = DISCS.map(dd => { const pp = points(dd, S.disc[dd.id]); return pp ? pp[p.id] : null; }));
     if (S.hofIdx != null && HOF[S.hofIdx]) { entry.ed = HOF[S.hofIdx].ed; HOF[S.hofIdx] = entry; } else { HOF.push(entry); S.hofIdx = HOF.length - 1; }
     saveHof();
   }
 
   /* ---------- render ---------- */
   function render(){
-    const views = {setup: vSetup, disc: vDisc, general: vGeneral, gala: vGala, final: vFinal, hof: vHof, acum: vAcum, tb: vTb};
+    const views = {setup: vSetup, disc: vDisc, general: vGeneral, gala: vGala, final: vFinal, hof: vHof, acum: vAcum, tb: vTb, hist: vHist};
     $('#app').innerHTML = (views[S.phase] || vSetup)();
     animate = false; tickTimer(); save(); broadcast();
   }
@@ -3114,6 +3120,11 @@ function hostApp(){
     play: el => { playAudio([P(el.dataset.id).name]); return false; },
     adel: el => { MEDIA.del('audio:' + P(el.dataset.id).name.toUpperCase()).then(render); return false; },
     rec: el => { toggleRec(el.dataset.id); return false; },
+    hist: () => { if (S.phase !== 'hist') S.histBack = S.phase; S.phase = 'hist'; },
+    'hist-exit': () => { S.phase = S.histBack && S.histBack !== 'hist' ? S.histBack : 'setup'; },
+    'hist-go': el => { histI = +el.dataset.v; },
+    'hist-prev': () => { histI--; },
+    'hist-next': () => { histI++; },
     acum: () => { S.acumBack = S.phase; S.phase = 'acum'; animate = true; },
     'acum-exit': () => { S.phase = S.acumBack && S.acumBack !== 'acum' ? S.acumBack : 'setup'; },
     'speech-req': () => { S.speechReq = !S.speechReq; if (S.speechReq) toast('📱 El campeón puede escribir su discurso desde el móvil'); },
@@ -3161,12 +3172,39 @@ function hostApp(){
     document.body.appendChild(el); setTimeout(() => { el.remove(); emoCount--; }, 3300);
   }
 
+  function flyText(t, who){
+    t = t.replace(/\s+/g, ' ').trim(); if (!t || emoCount > 40) return; emoCount++;
+    const el = document.createElement('div'); el.className = 'fly flytxt'; el.style.left = (4 + Math.random() * 62) + 'vw'; el.style.setProperty('--rot', ((Math.random() - .5) * 12) + 'deg');
+    const b = document.createElement('div'); b.className = 'bub'; b.textContent = t; el.appendChild(b);
+    if (who) { const sm = document.createElement('small'); sm.textContent = '— ' + who; el.appendChild(sm); }
+    document.body.appendChild(el); tone(880, .08, 'sine', .06); setTimeout(() => { el.remove(); emoCount--; }, 6300);
+  }
+
   /* typewriter speech */
   function showSpeech(text, who){
     const ov = $('#overlay'); ov.innerHTML = `<div class="modal" style="max-width:1200px;background:transparent;border:none;text-align:center"><div class="champ">${avHtml(who, 'bigav')}<h1 style="font-size:2.4em">🎤 ${esc(who)}</h1></div><div class="typed" id="typed"></div><p class="muted" style="margin-top:2em">(clic para cerrar)</p></div>`;
     ov.classList.add('on'); const el = $('#typed'); let i = 0; const chars = [...text];
     const iv = setInterval(() => { if (!el.isConnected) return clearInterval(iv); el.textContent = chars.slice(0, ++i).join(''); if (i % 3 === 0) tone(1600 + Math.random() * 400, .03, 'square', .02); if (i >= chars.length) { clearInterval(iv); el.classList.remove('typed'); el.classList.add('typed'); } }, 55);
     ov.onclick = () => { clearInterval(iv); ov.classList.remove('on'); ov.innerHTML = ''; ov.onclick = null; render(); };
+  }
+
+  /* full results history */
+  let histI = null;
+  function vHist(){
+    const n = HOF.length; if (histI == null || histI >= n) histI = n - 1;
+    const e = HOF[histI], rk = hofRank(e.st);
+    const head = DISCS.map(d => `<th><span class="e">${d.emoji}</span>${esc(d.short)}</th>`).join('');
+    const rows = rk.map(r => { const dv = e.d && e.d[r.name];
+      return `<tr class="${r.pos === 1 ? 'lead' : ''}"><td class="nm">${r.pos === 1 ? '🏆' : r.pos === 2 ? '🥈' : r.pos === 3 ? '🥉' : r.pos + 'º'} ${avHtml(r.name)}${esc(r.name)}</td>${DISCS.map((d, k) => { const v = dv ? dv[k] : null; return v == null ? '<td class="na">·</td>' : `<td class="${v < 0 ? 'neg' : ''}">${fmt(v)}</td>`; }).join('')}<td class="tot ${r.pts < 0 ? 'neg' : ''}">${fmt(r.pts)}</td></tr>`; }).join('');
+    const tabs = HOF.map((x, i) => `<button class="btn sm ${i === histI ? 'on' : ''}" data-act="hist-go" data-v="${i}">${esc(x.ed.replace('Jornada ', 'J'))} · ${esc(x.date)}</button>`).join('');
+    return `<div class="wrap"><div class="logo" style="font-size:2.6em;margin-top:0">📜 HISTORIAL DE RESULTADOS</div><div class="logo-sub" style="margin-bottom:.6em">${n} ediciones</div>
+      <div style="display:flex;gap:.4em;flex-wrap:wrap;justify-content:center;margin-bottom:1em">${tabs}</div>
+      <div class="hof"><div class="ed">${esc(e.ed).toUpperCase()}<small>${esc(e.date)}</small></div></div>
+      <div class="card" style="margin-top:.8em">${e.d ? '' : '<p class="muted" style="margin-bottom:.5em">De esta edición solo hay totales.</p>'}<table class="t"><thead><tr><th></th>${head}<th><span class="e">🏆</span>DISFRUTE</th></tr></thead><tbody>${rows}</tbody></table></div>
+      ${e.note ? `<div class="stats"><div class="stat">⚔️ ${esc(e.note)}</div></div>` : ''}
+      ${e.speech ? `<blockquote class="quote" style="margin-top:1em">“${esc(e.speech)}”<cite>— ${rk.filter(r => r.pos === 1).map(r => esc(r.name)).join(' & ')}</cite></blockquote>` : ''}</div>
+      <div class="bar"><button class="btn" data-act="hist-exit">⬅ Volver</button><span class="sp">← → para cambiar de edición</span>
+        <button class="btn" data-act="hist-prev" data-secondary ${histI === 0 ? 'disabled' : ''}>◀ Anterior</button><button class="btn pri" data-act="hist-next" data-primary ${histI >= n - 1 ? 'disabled' : ''}>Siguiente ▶</button></div>`;
   }
 
   /* cumulative standings across all editions */
@@ -3182,7 +3220,7 @@ function hostApp(){
       <div class="card"><table class="t"><thead><tr><th></th>${eds.map(e => `<th>${esc(e.label)}</th>`).join('')}<th><span class="e">🏆</span>TOTAL</th></tr></thead><tbody>
       ${rows.map((r, i) => `<tr class="${i === 0 ? 'lead' : ''}"><td class="nm">${i + 1}º ${avHtml(r.n)}${esc(r.n)}</td>${eds.map(e => { const v = e.map[r.n]; return v === undefined ? '<td class="na">–</td>' : `<td class="${v < 0 ? 'neg' : ''}">${fmt(v)}</td>`; }).join('')}<td class="tot ${r.tot < 0 ? 'neg' : ''}">${fmt(r.tot)}</td></tr>`).join('')}
       </tbody></table></div></div>
-      <div class="bar"><button class="btn" data-act="acum-exit" data-secondary>⬅ Volver</button><span class="sp"></span></div>`;
+      <div class="bar"><button class="btn" data-act="acum-exit" data-secondary>⬅ Volver</button><span class="sp"></span><button class="btn" data-act="hist">📜 Historial</button></div>`;
   }
 
   /* manual vote (backup if a phone fails) */
@@ -3296,6 +3334,7 @@ function hostApp(){
     if (m.t === 'hello' && m.first) broadcast(true);
     if (m.t === 'stop' && S.phase === 'tb' && S.tb.game) { const g = S.tb.game; const at = Date.now();
       if (g.start && !g.end && g.players.includes(m.voter) && g.res[m.voter] == null) { g.res[m.voter] = (at - g.start) / 1000; tone(300, .2, 'square', .1); save(); tbFinishSixty(); render(); } }
+    if (m.t === 'msg') { const k = 'm' + (m.cid || ''); const now = Date.now(); if (now - (lastEmo.get(k) || 0) < 2000) return; lastEmo.set(k, now); flyText(String(m.text || '').slice(0, 80), P(m.voter)?.name || ''); }
     if (m.t === 'emoji') { const k = m.cid || ''; const now = Date.now(); if (now - (lastEmo.get(k) || 0) < 250) return; lastEmo.set(k, now); flyEmoji(String(m.e || ''), P(m.voter)?.name || ''); }
     if (m.t === 'speech' && S.phase === 'final' && S.speechReq) {
       if (m._id) { if (seenVotes.has(m._id)) return; seenVotes.add(m._id); }
@@ -3318,10 +3357,13 @@ function phoneApp(){
   const app = $('#app');
   const nm = id => esc(st?.people.find(p => p.id === id)?.name || '?');
 
+  let lastMsg = 0;
+  function sendMsg(){ const t = $('#msgt'); const txt = (t?.value || '').trim(); if (!txt) return; const now = Date.now(); if (now - lastMsg < 2500) { toast('Espera un momento…'); return; }
+    lastMsg = now; try { conn.send({t: 'msg', text: txt.slice(0, 80), voter: me}); t.value = ''; toast('📣 Enviado a la pantalla'); } catch(err) { toast('No se pudo enviar'); } }
   let zeros = [], lastEmoji = 0, speechSent = false, stoppedLocal = false, lastRunning = false;
   const EMOJIS = ['😂','🔥','💀','👏','🍻','🥵','🤡','❤️','😱','🐐'];
   function render(){
-    const ae = document.activeElement; const keepSpeech = ae && ae.id === 'spt' ? ae.value : null;
+    const ae = document.activeElement; const keepSpeech = ae && ae.id === 'spt' ? ae.value : null; const keepMsg = $('#msgt') ? $('#msgt').value : ''; const msgFocus = ae && ae.id === 'msgt';
     let h = `<div class="phone"><div class="logo">${esc(st?.title || 'LSD FANTASY')}</div><div class="logo-sub">${esc(st?.sub || '')}</div>`;
     let showEmoji = false;
     if (!connected || !st) h += `<div class="wait"><span class="e">📡</span><h2>Conectando con la pantalla…</h2><p class="muted">Asegúrate de que la pantalla grande está abierta. Si tarda, recarga la página.</p></div>`;
@@ -3359,10 +3401,12 @@ function phoneApp(){
         const d = st.disc; showEmoji = true;
         h += `<div class="wait" style="padding:1.5em 1em"><span class="e">👀</span><h2>Mira la pantalla grande</h2><p class="muted">${d ? 'Ahora: ' + d.emoji + ' ' + esc(d.name) + '<br>' : ''}Cuando se abra una votación aparecerá aquí.</p></div>`;
       }
-      if (showEmoji) h += `<h2 class="center" style="margin-top:.5em">Reacciona en la pantalla</h2><div class="emo">${EMOJIS.map(e => `<button data-emo="${e}">${e}</button>`).join('')}</div>`;
+      if (showEmoji) h += `<h2 class="center" style="margin-top:.5em">Reacciona en la pantalla</h2><div class="emo">${EMOJIS.map(e => `<button data-emo="${e}">${e}</button>`).join('')}</div>
+        <div style="display:flex;gap:.5em;margin-top:.8em"><input id="msgt" class="tin" maxlength="80" placeholder="Escribe algo para la pantalla…" style="flex:1;font-size:1em;padding:.8em"><button class="btn pri" data-act="msg">📣</button></div>`;
     }
     app.innerHTML = h + '</div>'; tick();
     if (keepSpeech !== null) { const t = $('#spt'); if (t) { t.value = keepSpeech; t.focus(); } }
+    const mt = $('#msgt'); if (mt) { mt.value = keepMsg; if (msgFocus) mt.focus(); mt.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); sendMsg(); } }; }
   }
   function tick(){ const el = $('#ptimer'); if (!el || !st || !st.remain) { if (el) el.textContent = ''; return; } const s = Math.max(0, Math.ceil((st.remain - (Date.now() - recvAt)) / 1000)); el.textContent = '⏱ ' + s + 's'; el.classList.toggle('low', s <= 10); }
   setInterval(tick, 300);
@@ -3382,6 +3426,7 @@ function phoneApp(){
     if (a.dataset.act === 'who') { me = null; localStorage.removeItem(MEKEY); }
     if (a.dataset.act === 'edit') { editing = true; picks = []; zeros = []; }
     if (a.dataset.act === 'clear') { picks = []; zeros = []; }
+    if (a.dataset.act === 'msg') { sendMsg(); return; }
     if (a.dataset.act === 'stop') { stoppedLocal = true; try { conn.send({t: 'stop', voter: me}); } catch(err) {} if (navigator.vibrate) navigator.vibrate(200); }
     if (a.dataset.act === 'speech') { const t = ($('#spt')?.value || '').trim(); if (!t) { toast('Escribe algo primero'); return; } try { conn.send({t: 'speech', voter: me, text: t.slice(0, 1500)}); speechSent = true; toast('🎤 Discurso enviado'); } catch(err) { toast('No se pudo enviar, reintenta'); } }
     if (a.dataset.act === 'send' && conn) { sending = true; try { conn.send({t: 'vote', voter: me, disc: st.disc.id, picks: picks.slice(), zeros: zeros.slice()}); } catch(err) { sending = false; toast('No se pudo enviar, reintenta'); } setTimeout(() => { if (sending) { sending = false; render(); } }, 5000); }

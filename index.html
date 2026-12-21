@@ -2667,7 +2667,8 @@ function hit(when, vol){
     const g = c.createGain(); g.gain.value = vol; s.connect(f).connect(g).connect(c.destination); s.start(c.currentTime + when); } catch(e) {}
 }
 function drumroll(ms){ const n = Math.floor(ms / 42); for (let i = 0; i < n; i++) hit(i * .042, .15 + .55 * i / n); }
-function fanfare(){ [[523,0],[659,.12],[784,.24],[1047,.36],[784,.52],[1047,.64]].forEach(([f,w],i) => tone(f, i===5 ? 1.2 : .25, 'sawtooth', .09, w)); [[262,.64],[392,.64]].forEach(([f,w]) => tone(f, 1.2, 'triangle', .12, w)); }
+function fanfare(){ return; /* desactivado: sin sonido de victoria */ }
+function fanfareOld(){ [[523,0],[659,.12],[784,.24],[1047,.36],[784,.52],[1047,.64]].forEach(([f,w],i) => tone(f, i===5 ? 1.2 : .25, 'sawtooth', .09, w)); [[262,.64],[392,.64]].forEach(([f,w]) => tone(f, 1.2, 'triangle', .12, w)); }
 function ding(){ tone(1318, .35, 'sine', .15); tone(1760, .5, 'sine', .1, .08); }
 function buzz(){ tone(110, .8, 'square', .12); tone(116, .8, 'square', .1); }
 function whoosh(){ tone(300, .3, 'sine', .08); tone(600, .25, 'sine', .06, .05); }
@@ -3143,11 +3144,13 @@ function hostApp(){
     };
     tm = setTimeout(one, 400);
   }
+  function musicOk(){ let ph = S.phase, k = 0; while (['hof', 'acum', 'hist'].includes(ph) && k++ < 6) { const b = ph === 'hof' ? S.hofBack : ph === 'hist' ? S.histBack : S.acumBack; ph = b && b !== ph ? b : 'setup'; } return ph === 'setup'; }
   function render(){
     if (introOn) { $('#app').innerHTML = vIntro(); SONG.play(); save(); broadcast(); return; }
     const views = {setup: vSetup, disc: vDisc, general: vGeneral, gala: vGala, final: vFinal, hof: vHof, acum: vAcum, tb: vTb, hist: vHist};
     $('#app').innerHTML = (views[S.phase] || vSetup)();
-    if (SONG.a && S.phase !== 'setup' && !SONG.leaving) { SONG.leaving = true; SONG.fade(0, 2500, () => { SONG.stop(); SONG.leaving = false; }); }
+    if (musicOk()) { if (SONG.leaving) { SONG.leaving = false; clearInterval(SONG.ft); if (SONG.a) SONG.a.volume = .9; } SONG.play(); }
+    else if (SONG.a && !SONG.leaving) { SONG.leaving = true; SONG.fade(0, 2500, () => { SONG.stop(); SONG.leaving = false; }); }
     animate = false; tickTimer(); save(); broadcast();
   }
 
@@ -3376,7 +3379,7 @@ function hostApp(){
     save(); if (k === 'baseUrl' || k === 'pname') { broadcast(); }
   });
   document.addEventListener('change', e => { if (e.target.dataset.in === 'baseUrl') render(); });
-  document.addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.target.matches('input,textarea') && (introOn || S.phase === 'setup') && SONG.url()) { SONG.muted = !SONG.muted; if (SONG.muted) SONG.stop(); else SONG.play(); toast(SONG.muted ? '🔇 Música apagada' : '🔊 Música encendida'); if (introOn) render(); } });
+  document.addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.target.matches('input,textarea') && (introOn || musicOk()) && SONG.url()) { SONG.muted = !SONG.muted; if (SONG.muted) SONG.stop(); else SONG.play(); toast(SONG.muted ? '🔇 Música apagada' : '🔊 Música encendida'); if (introOn) render(); } });
   const songUnlock = () => { if (introOn && (!SONG.a || SONG.a.paused)) SONG.play(); };
   document.addEventListener('pointerdown', songUnlock, true); document.addEventListener('keydown', songUnlock, true);
   document.addEventListener('keydown', e => {

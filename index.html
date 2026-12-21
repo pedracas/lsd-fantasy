@@ -3134,20 +3134,20 @@ function hostApp(){
     const one = () => {
       if (i >= list.length) {
         ov.innerHTML = `<div class="pa-end"><div class="row">${list.map((p, k) => `<span style="animation-delay:${k * .08}s;display:inline-block">${avHtml(p.name)}</span>`).join('')}</div><h1>¡QUE EMPIECE<br>LA GALA!</h1></div>`;
-        fanfare(); confetti(4500); SONG.fade(.9, 600); tm = setTimeout(finish, 3200); return;
+        fanfare(); confetti(4500); tm = setTimeout(finish, 3200); return;
       }
       const p = list[i], t = tally[p.name], u = MEDIA.photo(p.name);
       const sub = !t ? '🌱 Debutante' : t.g ? `${'🏆'.repeat(t.g)} ${t.g} título${t.g > 1 ? 's' : ''}${t.s ? ' · 🥈 ' + t.s : ''}${t.b ? ' · 🥉 ' + t.b : ''}` : (t.s || t.b) ? `Sin títulos aún · 🥈 ${t.s} · 🥉 ${t.b}` : `${t.n} ediciones · aún sin podio 😅`;
       ov.innerHTML = `<div class="pa"><div class="flash"></div>${u ? `<img class="ph" src="${u}" alt="">` : `<div class="ph">${ini(p.name)}</div>`}<div class="txt"><div class="num">PARTICIPANTE ${i + 1} / ${list.length}</div><div class="big" style="font-size:min(${Math.min(10, 48 / (Math.max(4, [...p.name].length) * .74)).toFixed(2)}vw,17vh)">${esc(p.name)}</div><div class="sub">${sub}</div></div></div><div class="pa-skip">CLIC PARA SALTAR</div>`;
-      hit(0, .5); hit(.08, .35); tone(196, .4, 'sawtooth', .07); tone(392, .5, 'triangle', .08, .05);
-      tm = setTimeout(() => { const el = ov.querySelector('.pa'); if (el) el.classList.add('out'); tm = setTimeout(() => { i++; one(); }, 420); }, 1900);
+      tm = setTimeout(() => { const el = ov.querySelector('.pa'); if (el) el.classList.add('out'); tm = setTimeout(() => { i++; one(); }, 420); }, 3000);
     };
-    drumroll(900); tm = setTimeout(one, 900);
+    tm = setTimeout(one, 400);
   }
   function render(){
     if (introOn) { $('#app').innerHTML = vIntro(); SONG.play(); save(); broadcast(); return; }
     const views = {setup: vSetup, disc: vDisc, general: vGeneral, gala: vGala, final: vFinal, hof: vHof, acum: vAcum, tb: vTb, hist: vHist};
     $('#app').innerHTML = (views[S.phase] || vSetup)();
+    if (SONG.a && S.phase !== 'setup' && !SONG.leaving) { SONG.leaving = true; SONG.fade(0, 2500, () => { SONG.stop(); SONG.leaving = false; }); }
     animate = false; tickTimer(); save(); broadcast();
   }
 
@@ -3190,7 +3190,7 @@ function hostApp(){
     final: () => { S.phase = 'final'; },
     'to-gala': () => { S.phase = 'gala'; },
     csv: () => { downloadCsv(); return false; },
-    'intro-go': () => { if ($('#overlay').classList.contains('on')) return false; ac(); SONG.play(); SONG.fade(.3, 900); parade(() => { introOn = false; SONG.fade(0, 2200, () => SONG.stop()); whoosh(); render(); }); return false; },
+    'intro-go': () => { if ($('#overlay').classList.contains('on')) return false; ac(); SONG.play(); parade(() => { introOn = false; whoosh(); render(); }); return false; },
     song: () => { pickFile('audio/*', async f => { if (f.size > 40e6) { toast('Canción demasiado grande (máx. 40 MB)'); return; } SONG.stop(); await MEDIA.put('song:intro', f); toast('🎵 Canción guardada'); render(); }); return false; },
     'song-del': () => { SONG.stop(); MEDIA.del('song:intro').then(render); return false; },
     'song-mute': () => { SONG.muted = !SONG.muted; if (SONG.muted) SONG.stop(); render(); return false; },
@@ -3376,6 +3376,7 @@ function hostApp(){
     save(); if (k === 'baseUrl' || k === 'pname') { broadcast(); }
   });
   document.addEventListener('change', e => { if (e.target.dataset.in === 'baseUrl') render(); });
+  document.addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.target.matches('input,textarea') && (introOn || S.phase === 'setup') && SONG.url()) { SONG.muted = !SONG.muted; if (SONG.muted) SONG.stop(); else SONG.play(); toast(SONG.muted ? '🔇 Música apagada' : '🔊 Música encendida'); if (introOn) render(); } });
   const songUnlock = () => { if (introOn && (!SONG.a || SONG.a.paused)) SONG.play(); };
   document.addEventListener('pointerdown', songUnlock, true); document.addEventListener('keydown', songUnlock, true);
   document.addEventListener('keydown', e => {

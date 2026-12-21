@@ -176,6 +176,21 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:.95em}
 @keyframes fly{0%{transform:translateY(0) scale(.6);opacity:0}10%{opacity:1}100%{transform:translateY(-85vh) scale(1.2) rotate(var(--rot));opacity:0}}
 .typed{font-size:1.6em;font-style:italic;line-height:1.45;text-align:left;max-width:48em;margin:0 auto;white-space:pre-wrap}
 .typed::after{content:'▌';color:var(--gold);animation:pulse .6s infinite alternate}
+/* tiebreak */
+.tbgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:1em;max-width:1300px;margin:1em auto}
+.tbc{background:linear-gradient(180deg,var(--card2),var(--card));border:2px solid var(--line);border-radius:1.1em;padding:1.1em;text-align:center;transition:all .2s}
+.tbc:hover,.tbc.sel{border-color:var(--pink);box-shadow:0 0 30px rgba(255,62,165,.35)}
+.tbc .e{font-size:3.4em;display:block}
+.tbc b{display:block;font-size:1.2em;margin:.3em 0}
+.tbc span{color:var(--mut);font-size:.85em}
+.tbc.spin{animation:pulse .12s infinite alternate}
+.bigclock{font-size:11em;font-weight:900;font-variant-numeric:tabular-nums;line-height:1;text-align:center;background:linear-gradient(180deg,#fff,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 30px rgba(41,231,255,.5))}
+.players{display:flex;gap:1.2em;justify-content:center;flex-wrap:wrap;margin-top:1em}
+.pl{background:var(--card);border:2px solid var(--line);border-radius:1em;padding:1em 1.4em;text-align:center;min-width:14em}
+.pl.done{border-color:var(--green)}
+.pl.win{border-color:var(--gold);box-shadow:0 0 50px rgba(255,207,63,.5);background:linear-gradient(180deg,#5a3d00,#2a1a00)}
+.pl .t{font-size:2.4em;font-weight:900;font-variant-numeric:tabular-nums}
+.stopbtn{width:100%;height:55vh;border-radius:1.5em;font-size:2.2em;font-weight:900;background:radial-gradient(circle,#ff4d5e,#a3001a);color:#fff;box-shadow:0 0 60px rgba(255,77,94,.6);border:none}
 /* x2 overlay */
 .x2{text-align:center}
 .x2 .big{font-size:14em;font-weight:900;line-height:1;background:linear-gradient(180deg,#fff6c9,var(--gold),#ff9500);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 40px rgba(255,207,63,.8));animation:x2 1.2s cubic-bezier(.2,1.8,.4,1) both}
@@ -2563,6 +2578,13 @@ const HOF_SEED = [
    st: [['PEDRO',25],['EMI',18],['ANDRÉS',18],['ÁNGEL',17],['ALBERTO',16],['BUBBA',16],['¡JAVI!',11],['CONTRERAS',-8e87]]},
 ];
 
+const TIEBREAKS = [
+  {id: 'flex',  emoji: '💪', name: 'Batalla de flexiones', desc: 'El que más flexiones haga seguidas, gana.'},
+  {id: 'pulso', emoji: '🦾', name: 'Pulso', desc: 'Pulso clásico. Codo en la mesa y sin trampas.'},
+  {id: 'bubba', emoji: '🫵', name: 'Toquetear a Bubba', desc: 'Que Bubba decida quién lo ha toqueteado mejor.'},
+  {id: 'sixty', emoji: '⏱️', name: '60 segundos a ciegas', desc: 'De espaldas a la pantalla, tocad el móvil cuando creáis que han pasado 60 segundos. El que más se acerque, gana.'},
+];
+
 /* =================== UTILS =================== */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2685,11 +2707,12 @@ function hostApp(){
   let S;
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e) {}
   if (!S || !S.people) S = fresh();
+  if (!S.tb) S.tb = {};
   function fresh(prev){
     return {title: prev?.title || 'LSD FANTASY', sub: prev?.sub || 'III ANIVERSARIO',
       people: prev?.people || DEFAULT_PEOPLE.map(n => ({id: uid(), name: n, pareja: false})),
       mode: prev?.mode || 'live', baseUrl: prev?.baseUrl || '', hostId: prev?.hostId || ('lsdfantasy-' + uid() + uid()),
-      phase: 'setup', idx: 0, disc: {}, galaStep: 0, speech: '', back: null};
+      phase: 'setup', idx: 0, disc: {}, galaStep: 0, speech: '', back: null, tb: {}};
   }
   const save = () => localStorage.setItem(KEY, JSON.stringify(S));
   const HKEY = 'lsd-fantasy-hof-v1';
@@ -2912,10 +2935,16 @@ function hostApp(){
       <div class="bar"><button class="btn" data-act="back-disc">⬅ Volver</button><span class="sp"></span><button class="btn" data-act="acum">📈 Acumulado</button><button class="btn pri" data-act="next" data-primary>${S.idx === DISCS.length - 1 ? '🏆 ¡A la gala final!' : 'Siguiente disciplina ➜'}</button></div>`;
   }
 
-  function galaOrder(){
+  function galaOrder(raw){
     const t = totals(); const ord = [...ids()].sort((a, b) => t[b] - t[a]); let pos = 0;
-    return ord.map((id, i) => { if (i === 0 || t[id] !== t[ord[i-1]]) pos = i + 1; return {id, pos, pts: t[id]}; });
+    const g = ord.map((id, i) => { if (i === 0 || t[id] !== t[ord[i-1]]) pos = i + 1; return {id, pos, pts: t[id]}; });
+    const w = S.tb && S.tb.winner;
+    if (!raw && w) { const top = g.filter(r => r.pos === 1); if (top.length > 1 && top.some(r => r.id === w)) {
+      const rest = g.filter(r => r.pos !== 1); return [{...top.find(r => r.id === w)}, ...top.filter(r => r.id !== w).map(r => ({...r, pos: 2}))].concat(rest); } }
+    return g;
   }
+  const tiedTop = () => { const top = galaOrder(true).filter(r => r.pos === 1); return top.length > 1 ? top.map(r => r.id) : []; };
+  const tbPending = () => tiedTop().length > 1 && !(S.tb.winner && tiedTop().includes(S.tb.winner));
   function vGala(){
     const g = galaOrder(), N = g.length, shown = S.galaStep; // number revealed from the bottom
     const rows = g.map((r, i) => { const vis = i >= N - shown; const just = vis && i === N - shown && animate;
@@ -2923,14 +2952,59 @@ function hostApp(){
     const done = shown >= N; const nextPos = done ? 0 : g[N - 1 - shown].pos;
     const champs = done ? g.filter(r => r.pos === 1) : [];
     return topbar() + `<div class="wrap"><div class="logo" style="font-size:3.2em">🏆 GALA DE RESULTADOS</div><div class="logo-sub">${esc(S.sub)}</div>
-      ${done ? `<div class="champ" style="margin:.2em 0 .6em">${champs.map(r => avHtml(P(r.id).name, 'bigav')).join(' ') || '<div class="cup" style="font-size:3.5em">🏆</div>'}<h1 style="font-size:3.2em">${champs.map(r => nm(r.id)).join(' & ')}</h1><p class="muted" style="font-size:1.1em">${champs.length > 1 ? 'CAMPEONES' : 'CAMPEÓN'} DEL MES</p></div>` : ''}
+      ${done && tbPending() ? tiePanel() : ''}
+      ${done && !tbPending() ? `<div class="champ" style="margin:.2em 0 .6em">${champs.map(r => avHtml(P(r.id).name, 'bigav')).join(' ') || '<div class="cup" style="font-size:3.5em">🏆</div>'}<h1 style="font-size:3.2em">${champs.map(r => nm(r.id)).join(' & ')}</h1><p class="muted" style="font-size:1.1em">${champs.length > 1 ? 'CAMPEONES' : 'CAMPEÓN'} DEL MES</p>${S.tb.winner && S.tb.method ? `<p class="stat" style="display:inline-block;margin-top:.5em">⚔️ Desempate: ${esc(S.tb.method)}</p>` : ''}</div>` : ''}
       <div class="gala">${rows}</div></div>
       <div class="bar"><button class="btn" data-act="gala-back">⬅ Atrás</button><span class="sp"></span>
-      ${done ? `<button class="btn gold" data-act="final" data-primary>📋 Tabla final y discurso</button>` : `<button class="btn pri" data-act="reveal" data-primary>${nextPos <= 3 ? '🥁 ' : ''}Desvelar ${nextPos}º puesto</button>`}</div>`;
+      ${done && tbPending() ? `<button class="btn" data-act="tb-roulette">🎲 Ruleta de desempate</button>` : done ? `<button class="btn gold" data-act="final" data-primary>📋 Tabla final y discurso</button>` : `<button class="btn pri" data-act="reveal" data-primary>${nextPos <= 3 ? '🥁 ' : ''}Desvelar ${nextPos}º puesto</button>`}</div>`;
   }
+  function tiePanel(){
+    const tied = tiedTop(), sel = S.tb.pick;
+    const cards = TIEBREAKS.map(t => `<button class="tbc ${sel === t.id ? 'sel' : ''}" data-act="tb-pick" data-v="${t.id}" data-tb="${t.id}"><span class="e">${t.emoji}</span><b>${esc(t.name)}</b><span>${esc(t.desc)}</span></button>`).join('');
+    let decide = '';
+    if (sel && sel !== 'sixty') decide = `<div class="card" style="max-width:900px;margin:1em auto;text-align:center"><h2>${TIEBREAKS.find(t => t.id === sel).emoji} ¿Quién ha ganado?</h2><div class="chips" style="justify-content:center">${tied.map(id => `<button class="chip" style="font-size:1.4em" data-act="tb-win" data-id="${id}">${nmA(id)}</button>`).join('')}</div></div>`;
+    if (sel === 'sixty') decide = `<div class="center" style="margin:1em"><button class="btn pri" style="font-size:1.4em" data-act="tb-sixty">⏱️ Ir al reto de los 60 segundos</button></div>`;
+    return `<div class="champ" style="margin:.2em 0 .4em"><div style="display:flex;justify-content:center;gap:1em">${tied.map(id => avHtml(P(id).name, 'bigav')).join('')}</div>
+      <h1 style="font-size:3em">⚔️ ¡EMPATE EN LO MÁS ALTO!</h1><p class="muted" style="font-size:1.2em">${tied.map(nm).join(' vs ')} · ${fmt(galaOrder(true)[0].pts)} pts. Elegid la prueba de desempate:</p></div>
+      <div class="tbgrid">${cards}</div>${decide}`;
+  }
+  let gameIv = null;
+  function vTb(){
+    const g = S.tb.game || {}; const players = g.players || [];
+    const el = g.start ? ((g.end || Date.now()) - g.start) / 1000 : 0;
+    const allDone = players.length && players.every(id => g.res && g.res[id] != null);
+    let body;
+    if (!g.start) body = `<div class="center"><p class="muted" style="font-size:1.4em;margin:1em 0">${players.map(nm).join(' y ')}: <b>daos la vuelta</b>, sin mirar la pantalla. Cuando creáis que han pasado <b>60 segundos</b>, tocad el botón de vuestro móvil.</p><div class="bigclock">0.0</div></div>`;
+    else if (!allDone) body = `<div class="bigclock" id="clock">${el.toFixed(1)}</div><p class="center muted">segundos · el público lo ve, ellos no 🤫</p>`;
+    else { const diffs = players.map(id => ({id, t: g.res[id], d: Math.abs(g.res[id] - 60)})).sort((a, b) => a.d - b.d);
+      body = `<div class="center"><p class="dnum" style="font-size:1.2em">¡RESULTADOS!</p><p class="muted">Gana quien más se acerque a 60,0 s</p></div>`; }
+    const cards = players.map(id => { const r = g.res && g.res[id]; const win = allDone && S.tb.winner === id;
+      return `<div class="pl ${r != null ? 'done' : ''} ${win ? 'win' : ''}">${avHtml(P(id).name, 'bigav')}<div class="nm" style="justify-content:center;font-weight:900;font-size:1.4em">${nm(id)}</div>
+        <div class="t">${r == null ? (g.start ? '⏳' : '—') : allDone ? r.toFixed(2) + ' s' : '🛑'}</div>${allDone ? `<div class="muted">a ${Math.abs(r - 60).toFixed(2)} s de 60</div>` : ''}
+        ${g.start && r == null ? `<button class="btn sm" data-act="tb-stop" data-id="${id}">✋ Parar a mano</button>` : ''}</div>`; }).join('');
+    const bar = !g.start ? `<button class="btn" data-act="tb-back">⬅ Volver</button><span class="sp">Los móviles de ${players.map(nm).join(' y ')} mostrarán un botón gigante</span><button class="btn pri" data-act="tb-go" data-primary>▶️ ¡Empezar!</button>`
+      : allDone ? `<button class="btn" data-act="tb-retry">🔁 Repetir</button><span class="sp"></span><button class="btn gold" data-act="tb-done" data-primary>🏆 Coronar al campeón</button>`
+      : `<button class="btn" data-act="tb-retry">🔁 Reiniciar</button><span class="sp">Esperando a que paren…</span>`;
+    return topbar() + `<div class="wrap"><div class="logo" style="font-size:2.6em;margin-top:0">⏱️ 60 SEGUNDOS A CIEGAS</div>${body}<div class="players">${cards}</div></div><div class="bar">${bar}</div>`;
+  }
+  function tbFinishSixty(){
+    const g = S.tb.game; const players = g.players;
+    if (!players.every(id => g.res[id] != null)) return;
+    g.end = g.end || Date.now(); clearInterval(gameIv); gameIv = null;
+    const best = Math.min(...players.map(id => Math.abs(g.res[id] - 60)));
+    const winners = players.filter(id => Math.abs(g.res[id] - 60) === best);
+    if (winners.length === 1) S.tb.winner = winners[0];
+    S.tb.method = '60 segundos a ciegas (' + players.map(id => P(id).name + ' ' + g.res[id].toFixed(2) + ' s').join(' · ') + ')';
+    animate = true; drumroll(1500); setTimeout(() => { fanfare(); confetti(4000, true); }, 1600); render();
+  }
+  function crown(){
+    S.phase = 'gala'; S.galaStep = S.people.length; animate = true; render();
+    fanfare(); confetti(7000); setTimeout(() => confetti(5000, true), 2500); setTimeout(() => playAudio([P(S.tb.winner).name]), 1800);
+  }
+
   function vFinal(){
     const g = galaOrder(); const champs = g.filter(r => r.pos === 1);
-    return topbar() + `<div class="wrap"><div class="champ">${champs.map(r => avHtml(P(r.id).name, 'bigav')).join(' ') || '<div class="cup" style="font-size:5em">🏆</div>'}<h1 style="font-size:2.8em">${champs.map(r => nm(r.id)).join(' & ')}</h1></div>
+    return topbar() + `<div class="wrap"><div class="champ">${champs.map(r => avHtml(P(r.id).name, 'bigav')).join(' ') || '<div class="cup" style="font-size:5em">🏆</div>'}<h1 style="font-size:2.8em">${champs.map(r => nm(r.id)).join(' & ')}</h1>${S.tb.winner && S.tb.method ? `<p class="stat" style="display:inline-block">⚔️ Desempate: ${esc(S.tb.method)}</p>` : ''}</div>
       <div class="card" style="margin-bottom:1.2em">${generalTable()}</div>
       <div class="card"><h2>🎤 Comentarios del ganador</h2><div style="display:flex;gap:.6em;margin-bottom:.7em;align-items:center"><button class="btn ${S.speechReq ? 'on' : ''}" data-act="speech-req">📱 ${S.speechReq ? 'Esperando el discurso del móvil…' : 'Que lo escriba desde su móvil'}</button><span class="muted" style="font-size:.85em">o escríbelo aquí abajo</span></div><textarea class="speech" data-in="speech" placeholder="Que hable el campeón…">${esc(S.speech)}</textarea></div></div>
       <div class="bar"><button class="btn" data-act="to-gala">⬅ Gala</button><span class="sp"></span><button class="btn" data-act="acum">📈 Acumulado</button><button class="btn gold" data-act="hof-save">${S.hofIdx != null ? '🏛️ Actualizar en Hall of Fame' : '🏛️ Guardar en Hall of Fame'}</button><button class="btn" data-act="csv">⬇️ Descargar para Excel</button><button class="btn" data-act="home">⚙️ Inicio / nueva jornada</button></div>`;
@@ -2967,15 +3041,16 @@ function hostApp(){
         <button class="btn pri" data-act="hof-next" data-primary ${hofI >= last ? 'disabled' : ''}>${hofI === n - 1 ? 'Palmarés 👑' : 'Siguiente ▶'}</button></div>`;
   }
   function saveToHof(){
-    const g = galaOrder(); const st = g.map(r => [P(r.id).name, r.pts]);
+    const g = galaOrder(); const st = g.map(r => [P(r.id).name, r.pts, r.pos]);
     const entry = {ed: 'Jornada ' + (HOF.length + 1), date: new Date().toLocaleDateString('es-ES'), speech: S.speech || '', st};
+    if (S.tb.winner && S.tb.method) entry.note = 'Desempate: ' + S.tb.method;
     if (S.hofIdx != null && HOF[S.hofIdx]) { entry.ed = HOF[S.hofIdx].ed; HOF[S.hofIdx] = entry; } else { HOF.push(entry); S.hofIdx = HOF.length - 1; }
     saveHof();
   }
 
   /* ---------- render ---------- */
   function render(){
-    const views = {setup: vSetup, disc: vDisc, general: vGeneral, gala: vGala, final: vFinal, hof: vHof, acum: vAcum};
+    const views = {setup: vSetup, disc: vDisc, general: vGeneral, gala: vGala, final: vFinal, hof: vHof, acum: vAcum, tb: vTb};
     $('#app').innerHTML = (views[S.phase] || vSetup)();
     animate = false; tickTimer(); save(); broadcast();
   }
@@ -3013,12 +3088,27 @@ function hostApp(){
     next: () => { cancelFx(); if (S.idx < DISCS.length - 1) { S.idx++; S.phase = 'disc'; DS(); whoosh(); } else { S.phase = 'gala'; S.galaStep = 0; drumroll(900); } animate = true; },
     reveal: () => { const g = galaOrder(), N = g.length; const nextPos = g[N - 1 - S.galaStep].pos;
       if (nextPos <= 3) { const btn = document.querySelector('[data-act=reveal]'); if (btn) btn.disabled = true; const ms = nextPos === 1 ? 3200 : 1800; drumroll(ms);
-        setTimeout(() => { S.galaStep++; animate = true; if (S.galaStep >= N) { fanfare(); confetti(7000); setTimeout(() => confetti(5000, true), 2500); setTimeout(() => playAudio(galaOrder().filter(r => r.pos === 1).map(r => P(r.id).name)), 1800); } else tone(988, .3, 'triangle', .15); render(); }, ms); return false; }
+        setTimeout(() => { S.galaStep++; animate = true; if (S.galaStep >= N) { if (tbPending()) { buzz(); setTimeout(() => drumroll(1200), 600); } else { fanfare(); confetti(7000); setTimeout(() => confetti(5000, true), 2500); setTimeout(() => playAudio(galaOrder().filter(r => r.pos === 1).map(r => P(r.id).name)), 1800); } } else tone(988, .3, 'triangle', .15); render(); }, ms); return false; }
       S.galaStep++; animate = true; tone(523, .2); },
     'gala-back': () => { if (S.galaStep > 0) S.galaStep--; else { S.phase = 'disc'; S.idx = DISCS.length - 1; } },
     final: () => { S.phase = 'final'; },
     'to-gala': () => { S.phase = 'gala'; },
     csv: () => { downloadCsv(); return false; },
+    'tb-pick': el => { S.tb.pick = el.dataset.v; tone(660, .1); },
+    'tb-roulette': () => { const cards = [...document.querySelectorAll('[data-tb]')]; let i = 0, n = 18 + Math.floor(Math.random() * TIEBREAKS.length);
+      const step = () => { cards.forEach(c => c.classList.remove('sel')); cards[i % cards.length].classList.add('sel'); tone(500 + (i % 4) * 120, .06, 'square', .05);
+        if (i < n) { i++; setTimeout(step, 60 + i * i * .6); } else { S.tb.pick = TIEBREAKS[n % TIEBREAKS.length].id; fanfare(); render(); } }; step(); return false; },
+    'tb-win': el => { S.tb.winner = el.dataset.id; S.tb.method = TIEBREAKS.find(t => t.id === S.tb.pick)?.name || 'Desempate'; crown(); return false; },
+    'tb-sixty': () => { S.tb.game = {players: tiedTop(), res: {}, start: 0}; S.phase = 'tb'; animate = true; },
+    'tb-back': () => { S.phase = 'gala'; S.tb.game = null; },
+    'tb-go': () => { const g = S.tb.game; g.res = {}; g.end = 0; g.start = 0; let c = 3; const ov = $('#overlay');
+      const tick = () => { ov.innerHTML = `<div class="bigclock" style="font-size:20em">${c || '¡YA!'}</div>`; ov.classList.add('on'); tone(c ? 660 : 1320, c ? .15 : .5, 'square', .1);
+        if (c > 0) { c--; setTimeout(tick, 1000); } else setTimeout(() => { ov.classList.remove('on'); ov.innerHTML = ''; g.start = Date.now(); render(); broadcast(true);
+          clearInterval(gameIv); gameIv = setInterval(() => { const el = $('#clock'); if (el && g.start && !g.end) el.textContent = ((Date.now() - g.start) / 1000).toFixed(1); if (Date.now() - g.start > 180000) { g.players.forEach(id => { if (g.res[id] == null) g.res[id] = 180; }); tbFinishSixty(); } }, 50); }, 600); };
+      tick(); return false; },
+    'tb-stop': el => { const g = S.tb.game; if (g.start && g.res[el.dataset.id] == null) { g.res[el.dataset.id] = (Date.now() - g.start) / 1000; tone(300, .2, 'square', .1); tbFinishSixty(); } },
+    'tb-retry': () => { const g = S.tb.game; g.res = {}; g.start = 0; g.end = 0; S.tb.winner = null; clearInterval(gameIv); gameIv = null; },
+    'tb-done': () => { if (!S.tb.winner) { toast('¡Empate también aquí! Repetid el reto'); return false; } crown(); return false; },
     photo: el => { pickFile('image/*', async f => { try { const b = await resizeImage(f); await MEDIA.put('photo:' + P(el.dataset.id).name.toUpperCase(), b); } catch(e) { toast('No se pudo leer la imagen'); } render(); }); return false; },
     audio: el => { pickFile('audio/*', async f => { if (f.size > 8e6) { toast('Audio demasiado grande (máx. 8 MB)'); return; } await MEDIA.put('audio:' + P(el.dataset.id).name.toUpperCase(), f); toast('🔊 Audio guardado'); render(); }); return false; },
     play: el => { playAudio([P(el.dataset.id).name]); return false; },
@@ -3173,6 +3263,7 @@ function hostApp(){
       voting, disc: inDisc ? {id: d.id, name: d.name, emoji: d.emoji, type: d.type} : null,
       abst: voting && d.type === 'simppa' ? Object.keys(ds.abst).filter(k => ds.abst[k]) : [],
       voted: voting ? Object.keys(ds.votes) : [], remain: deadline ? Math.max(0, deadline - Date.now()) : 0, phase: S.phase,
+      game: S.phase === 'tb' && S.tb.game ? {players: S.tb.game.players, running: !!S.tb.game.start && !S.tb.game.end, stopped: Object.keys(S.tb.game.res || {})} : null,
       speech: S.phase === 'final' && S.speechReq ? {for: galaOrder().filter(r => r.pos === 1).map(r => r.id), done: false} : null};
   }
   let seqC = 0;
@@ -3203,6 +3294,8 @@ function hostApp(){
       render();
     }
     if (m.t === 'hello' && m.first) broadcast(true);
+    if (m.t === 'stop' && S.phase === 'tb' && S.tb.game) { const g = S.tb.game; const at = Date.now();
+      if (g.start && !g.end && g.players.includes(m.voter) && g.res[m.voter] == null) { g.res[m.voter] = (at - g.start) / 1000; tone(300, .2, 'square', .1); save(); tbFinishSixty(); render(); } }
     if (m.t === 'emoji') { const k = m.cid || ''; const now = Date.now(); if (now - (lastEmo.get(k) || 0) < 250) return; lastEmo.set(k, now); flyEmoji(String(m.e || ''), P(m.voter)?.name || ''); }
     if (m.t === 'speech' && S.phase === 'final' && S.speechReq) {
       if (m._id) { if (seenVotes.has(m._id)) return; seenVotes.add(m._id); }
@@ -3225,7 +3318,7 @@ function phoneApp(){
   const app = $('#app');
   const nm = id => esc(st?.people.find(p => p.id === id)?.name || '?');
 
-  let zeros = [], lastEmoji = 0, speechSent = false;
+  let zeros = [], lastEmoji = 0, speechSent = false, stoppedLocal = false, lastRunning = false;
   const EMOJIS = ['😂','🔥','💀','👏','🍻','🥵','🤡','❤️','😱','🐐'];
   function render(){
     const ae = document.activeElement; const keepSpeech = ae && ae.id === 'spt' ? ae.value : null;
@@ -3237,8 +3330,13 @@ function phoneApp(){
     }
     else {
       h += `<p class="center muted">Eres <b style="color:var(--txt)">${nm(me)}</b> · <a href="#" data-act="who" style="color:var(--cyan)">cambiar</a></p>`;
-      const sp = st.speech;
-      if (sp && sp.for.includes(me) && !sp.done && !speechSent) {
+      const sp = st.speech, gm = st.game;
+      if (gm && gm.players.includes(me)) {
+        if (!gm.running && !gm.stopped.includes(me)) h += `<div class="wait"><span class="e">🙈</span><h2>¡Date la vuelta!</h2><p class="muted">No mires la pantalla. Cuando empiece, toca el botón cuando creas que han pasado 60 segundos.</p></div>`;
+        else if (gm.running && !gm.stopped.includes(me) && !stoppedLocal) h += `<button class="stopbtn" data-act="stop">🛑 ¡YA!<br><small style="font-size:.5em;font-weight:600">60 segundos</small></button>`;
+        else h += `<div class="wait"><span class="e">🤞</span><h2>¡Parado!</h2><p class="muted">Ya puedes mirar la pantalla…</p></div>`;
+      }
+      else if (sp && sp.for.includes(me) && !sp.done && !speechSent) {
         h += `<div class="ph-disc"><div class="demoji">🏆</div><h1>¡Enhorabuena, campeón!</h1><p class="muted">Escribe tu discurso. Saldrá en la pantalla grande.</p></div>
           <textarea id="spt" class="speech" style="min-height:10em" placeholder="Quiero dar las gracias a…"></textarea>
           <div class="bar"><button class="btn gold" data-act="speech">🎤 Enviar discurso</button></div>`;
@@ -3284,6 +3382,7 @@ function phoneApp(){
     if (a.dataset.act === 'who') { me = null; localStorage.removeItem(MEKEY); }
     if (a.dataset.act === 'edit') { editing = true; picks = []; zeros = []; }
     if (a.dataset.act === 'clear') { picks = []; zeros = []; }
+    if (a.dataset.act === 'stop') { stoppedLocal = true; try { conn.send({t: 'stop', voter: me}); } catch(err) {} if (navigator.vibrate) navigator.vibrate(200); }
     if (a.dataset.act === 'speech') { const t = ($('#spt')?.value || '').trim(); if (!t) { toast('Escribe algo primero'); return; } try { conn.send({t: 'speech', voter: me, text: t.slice(0, 1500)}); speechSent = true; toast('🎤 Discurso enviado'); } catch(err) { toast('No se pudo enviar, reintenta'); } }
     if (a.dataset.act === 'send' && conn) { sending = true; try { conn.send({t: 'vote', voter: me, disc: st.disc.id, picks: picks.slice(), zeros: zeros.slice()}); } catch(err) { sending = false; toast('No se pudo enviar, reintenta'); } setTimeout(() => { if (sending) { sending = false; render(); } }, 5000); }
     render();
@@ -3292,7 +3391,7 @@ function phoneApp(){
   const CID = uid() + uid(); const BASE = 'lsdfantasy/v1/' + VOTE_HOST; let lastSeq = 0; const seenAck = new Set(); let lastNonce = null;
   const bus = makeBus((topic, m) => {
     if (!m || typeof m !== 'object') return;
-    if (m.t === 'state') { if (!(m.seq > lastSeq)) return; lastSeq = m.seq; st = m; recvAt = Date.now(); connected = true; render(); }
+    if (m.t === 'state') { if (!(m.seq > lastSeq)) return; lastSeq = m.seq; const run = !!(m.game && m.game.running); if (run && !lastRunning) stoppedLocal = false; lastRunning = run; st = m; recvAt = Date.now(); connected = true; render(); }
     if (m.t === 'ack') { if (m._id && seenAck.has(m._id)) return; if (m._id) seenAck.add(m._id); if (m.nonce && m.nonce !== lastNonce) return; lastNonce = null;
       sending = false; if (m.ok) { editing = false; picks = []; if (navigator.vibrate) navigator.vibrate([30, 40, 30]); } toast((m.ok ? '✅ ' : '⚠️ ') + m.msg); render(); }
   }, () => { if (!bus.ok()) { connected = false; render(); } else bus.pub(BASE + '/up', {t: 'hello', cid: CID, first: !st}); });

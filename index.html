@@ -218,7 +218,7 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:.95em}
 .intro .go{position:absolute;bottom:2vh;font-size:min(1.1vw,2vh);letter-spacing:.3em;color:var(--mut);animation:pulse 1s infinite alternate}
 .intro .iqr{position:absolute;right:2.5vw;bottom:3vh;text-align:center;color:var(--mut);font-size:.9vw;animation:rise 1s 2.4s both}
 .intro .iqr .qr{width:9vw;height:9vw}
-.intro .fs{position:absolute;top:2vh;right:2vw;z-index:2}
+.intro .fs{position:absolute;top:2vh;right:2vw;z-index:2;display:flex;gap:.5em}
 @keyframes intro1{0%{opacity:0;transform:scale(2.4);filter:blur(30px)}100%{opacity:1;transform:none}}
 @keyframes shine{0%{background-position:0% 50%}100%{background-position:300% 50%}}
 /* participants parade */
@@ -2700,6 +2700,13 @@ function avHtml(name, cls = 'av'){ const u = MEDIA.photo(name); if (u) return `<
 let curAudio = null;
 function playAudio(names){ const list = names.map(n => MEDIA.audio(n)).filter(Boolean); if (!list.length) return; try { if (curAudio) curAudio.pause(); } catch(e) {}
   let i = 0; const next = () => { if (i >= list.length) return; curAudio = new Audio(list[i++]); curAudio.onended = next; curAudio.play().catch(() => {}); }; next(); }
+const SONG = {a: null, ft: null, muted: false,
+  url(){ return MEDIA.urls['song:intro']; },
+  play(){ const u = this.url(); if (!u || this.muted) return; if (!this.a || this.a._u !== u) { this.stop(); this.a = new Audio(u); this.a._u = u; this.a.loop = true; this.a.volume = .9; } if (this.a.paused) this.a.play().catch(() => {}); },
+  fade(to, ms, then){ const a = this.a; clearInterval(this.ft); if (!a) { if (then) then(); return; } const from = a.volume, t0 = performance.now();
+    this.ft = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); a.volume = Math.max(0, Math.min(1, from + (to - from) * k)); if (k >= 1) { clearInterval(this.ft); if (then) then(); } }, 50); },
+  stop(){ clearInterval(this.ft); if (this.a) { try { this.a.pause(); } catch(e) {} this.a = null; } },
+};
 function resizeImage(file){ return new Promise((res, rej) => { const img = new Image(); img.onload = () => { const S = 360, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
   const k = Math.max(S / img.width, S / img.height), w = img.width * k, h = img.height * k; x.drawImage(img, (S - w) / 2, (S - h) / 2, w, h); c.toBlob(b => b ? res(b) : rej(), 'image/jpeg', .85); URL.revokeObjectURL(img.src); };
   img.onerror = rej; img.src = URL.createObjectURL(file); }); }
@@ -3110,7 +3117,7 @@ function hostApp(){
     const roman = (S.sub.match(/^\s*([IVXLC]+)\s+(.*)$/) || []);
     return `<div class="intro" data-act="intro-go" data-primary>
       <div class="beam" style="left:10%"></div><div class="beam b2" style="left:45%"></div><div class="beam b3" style="left:75%"></div>${stars}
-      <button class="btn sm fs" data-act="fullscreen">⛶ Pantalla completa</button>
+      <div class="fs">${SONG.url() ? `<button class="btn sm" data-act="song-mute">${SONG.muted ? '🔇 Música' : '🔊 Música'}</button><button class="btn sm" data-act="song">🎵 Cambiar canción</button><button class="btn sm" data-act="song-del" title="Quitar canción">✕</button>` : `<button class="btn sm" data-act="song">🎵 Poner canción</button>`}<button class="btn sm" data-act="fullscreen">⛶ Pantalla completa</button></div>
       <div class="t1">${words.map(w => `<span>${w}</span>`).join('')}</div>
       <div class="t2">${roman[1] ? `<div class="roman">${esc(roman[1])}</div><div class="aniv">${esc(roman[2])}<small>${new Date().toLocaleDateString('es-ES', {day: 'numeric', month: 'long', year: 'numeric'}).toUpperCase()}</small></div>` : `<div class="aniv">${esc(S.sub)}</div>`}</div>
       <div class="faces">${faces}</div>
@@ -3127,7 +3134,7 @@ function hostApp(){
     const one = () => {
       if (i >= list.length) {
         ov.innerHTML = `<div class="pa-end"><div class="row">${list.map((p, k) => `<span style="animation-delay:${k * .08}s;display:inline-block">${avHtml(p.name)}</span>`).join('')}</div><h1>¡QUE EMPIECE<br>LA GALA!</h1></div>`;
-        fanfare(); confetti(4500); tm = setTimeout(finish, 3200); return;
+        fanfare(); confetti(4500); SONG.fade(.9, 600); tm = setTimeout(finish, 3200); return;
       }
       const p = list[i], t = tally[p.name], u = MEDIA.photo(p.name);
       const sub = !t ? '🌱 Debutante' : t.g ? `${'🏆'.repeat(t.g)} ${t.g} título${t.g > 1 ? 's' : ''}${t.s ? ' · 🥈 ' + t.s : ''}${t.b ? ' · 🥉 ' + t.b : ''}` : (t.s || t.b) ? `Sin títulos aún · 🥈 ${t.s} · 🥉 ${t.b}` : `${t.n} ediciones · aún sin podio 😅`;
@@ -3138,7 +3145,7 @@ function hostApp(){
     drumroll(900); tm = setTimeout(one, 900);
   }
   function render(){
-    if (introOn) { $('#app').innerHTML = vIntro(); save(); broadcast(); return; }
+    if (introOn) { $('#app').innerHTML = vIntro(); SONG.play(); save(); broadcast(); return; }
     const views = {setup: vSetup, disc: vDisc, general: vGeneral, gala: vGala, final: vFinal, hof: vHof, acum: vAcum, tb: vTb, hist: vHist};
     $('#app').innerHTML = (views[S.phase] || vSetup)();
     animate = false; tickTimer(); save(); broadcast();
@@ -3183,7 +3190,10 @@ function hostApp(){
     final: () => { S.phase = 'final'; },
     'to-gala': () => { S.phase = 'gala'; },
     csv: () => { downloadCsv(); return false; },
-    'intro-go': () => { if ($('#overlay').classList.contains('on')) return false; ac(); parade(() => { introOn = false; whoosh(); render(); }); return false; },
+    'intro-go': () => { if ($('#overlay').classList.contains('on')) return false; ac(); SONG.play(); SONG.fade(.3, 900); parade(() => { introOn = false; SONG.fade(0, 2200, () => SONG.stop()); whoosh(); render(); }); return false; },
+    song: () => { pickFile('audio/*', async f => { if (f.size > 40e6) { toast('Canción demasiado grande (máx. 40 MB)'); return; } SONG.stop(); await MEDIA.put('song:intro', f); toast('🎵 Canción guardada'); render(); }); return false; },
+    'song-del': () => { SONG.stop(); MEDIA.del('song:intro').then(render); return false; },
+    'song-mute': () => { SONG.muted = !SONG.muted; if (SONG.muted) SONG.stop(); render(); return false; },
     intro: () => { introOn = true; fanfare(); },
     fullscreen: () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch(e) {} return false; },
     'tb-pick': el => { S.tb.pick = el.dataset.v; tone(660, .1); },
@@ -3366,6 +3376,8 @@ function hostApp(){
     save(); if (k === 'baseUrl' || k === 'pname') { broadcast(); }
   });
   document.addEventListener('change', e => { if (e.target.dataset.in === 'baseUrl') render(); });
+  const songUnlock = () => { if (introOn && (!SONG.a || SONG.a.paused)) SONG.play(); };
+  document.addEventListener('pointerdown', songUnlock, true); document.addEventListener('keydown', songUnlock, true);
   document.addEventListener('keydown', e => {
     if (e.target.matches('input,textarea')) return;
     if (e.code === 'ArrowLeft') { const b = document.querySelector('[data-secondary]'); if (b && !b.disabled) { e.preventDefault(); b.click(); } return; }

@@ -194,6 +194,33 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:.95em}
 .pl.win{border-color:var(--gold);box-shadow:0 0 50px rgba(255,207,63,.5);background:linear-gradient(180deg,#5a3d00,#2a1a00)}
 .pl .t{font-size:2.4em;font-weight:900;font-variant-numeric:tabular-nums}
 .stopbtn{width:100%;height:55vh;border-radius:1.5em;font-size:2.2em;font-weight:900;background:radial-gradient(circle,#ff4d5e,#a3001a);color:#fff;box-shadow:0 0 60px rgba(255,77,94,.6);border:none}
+/* intro / presentation */
+.intro{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;
+  background:radial-gradient(ellipse at 50% 120%,#5b1590 0%,#1a0630 45%,#05010c 100%)}
+.intro .beam{position:absolute;top:-20%;width:22vw;height:140%;background:linear-gradient(180deg,rgba(255,62,165,.35),transparent 70%);filter:blur(30px);transform-origin:top center;animation:beam 6s ease-in-out infinite alternate;mix-blend-mode:screen}
+.intro .beam.b2{background:linear-gradient(180deg,rgba(41,231,255,.3),transparent 70%);animation-delay:-3s;animation-duration:7s}
+.intro .beam.b3{background:linear-gradient(180deg,rgba(255,207,63,.3),transparent 70%);animation-delay:-1.5s;animation-duration:8s}
+@keyframes beam{0%{transform:rotate(-28deg)}100%{transform:rotate(28deg)}}
+.intro .star{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;animation:twk 2.5s infinite alternate}
+@keyframes twk{0%{opacity:.1}100%{opacity:1}}
+.intro .t1{font-size:min(13vw,21vh);font-weight:900;letter-spacing:.02em;line-height:.9;text-align:center;
+  background:linear-gradient(90deg,var(--pink),var(--gold),var(--cyan),var(--pink));background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 40px rgba(255,62,165,.55));animation:intro1 1.6s cubic-bezier(.2,1.4,.4,1) both,shine 6s linear infinite;position:relative}
+.intro .t1 span{display:block}
+.intro .t2{display:flex;align-items:center;gap:3vw;margin-top:2vh;animation:rise 1.2s 1s both;position:relative}
+.intro .roman{font-size:min(9vw,15vh);font-weight:900;line-height:1;color:#fff;text-shadow:0 0 30px var(--gold),0 0 80px rgba(255,207,63,.6);font-family:Georgia,serif}
+.intro .aniv{font-size:min(3.6vw,6vh);font-weight:900;letter-spacing:.35em;color:var(--gold);line-height:1.1}
+.intro .aniv small{display:block;font-size:.4em;letter-spacing:.5em;color:var(--mut);margin-top:.6em}
+.intro .faces{display:flex;gap:1.6vw;margin-top:3vh;margin-bottom:5vh;animation:rise 1s 1.8s both;position:relative}
+.intro .faces .f{text-align:center;font-weight:900;font-size:1.2vw;color:#fff;animation:bob 2.4s ease-in-out infinite alternate}
+.intro .faces .av{width:5.5vw;height:5.5vw;margin:0 auto .4em;display:flex;font-size:2vw;border-width:3px}
+@keyframes bob{0%{transform:translateY(0)}100%{transform:translateY(-10px)}}
+.intro .go{position:absolute;bottom:2vh;font-size:min(1.1vw,2vh);letter-spacing:.3em;color:var(--mut);animation:pulse 1s infinite alternate}
+.intro .iqr{position:absolute;right:2.5vw;bottom:3vh;text-align:center;color:var(--mut);font-size:.9vw;animation:rise 1s 2.4s both}
+.intro .iqr .qr{width:9vw;height:9vw}
+.intro .fs{position:absolute;top:2vh;right:2vw;z-index:2}
+@keyframes intro1{0%{opacity:0;transform:scale(2.4);filter:blur(30px)}100%{opacity:1;transform:none}}
+@keyframes shine{0%{background-position:0% 50%}100%{background-position:300% 50%}}
 /* x2 overlay */
 .x2{text-align:center}
 .x2 .big{font-size:14em;font-weight:900;line-height:1;background:linear-gradient(180deg,#fff6c9,var(--gold),#ff9500);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 40px rgba(255,207,63,.8));animation:x2 1.2s cubic-bezier(.2,1.8,.4,1) both}
@@ -2820,7 +2847,7 @@ function hostApp(){
         </div>
       </div></div>
       <div class="bar"><span class="sp">Atajo: barra espaciadora = botón principal</span>
-        <button class="btn gold" data-act="hof">🏛️ Hall of Fame</button><button class="btn" data-act="acum">📈 Acumulado</button><button class="btn" data-act="hist">📜 Historial</button>
+        <button class="btn" data-act="intro">🎬 Presentación</button><button class="btn gold" data-act="hof">🏛️ Hall of Fame</button><button class="btn" data-act="acum">📈 Acumulado</button><button class="btn" data-act="hist">📜 Historial</button>
         ${started ? `<button class="btn" data-act="reset">${resetArm ? '⚠️ Pulsa otra vez para borrar' : '🗑️ Nueva jornada'}</button><button class="btn pri" data-act="resume" data-primary>▶️ Continuar jornada</button>`
                   : `<button class="btn pri" data-act="start" data-primary>🚀 ¡Empezar la jornada!</button>`}
       </div>`;
@@ -3055,7 +3082,24 @@ function hostApp(){
   }
 
   /* ---------- render ---------- */
+  let introOn = S.phase === 'setup';
+  function vIntro(){
+    const stars = Array.from({length: 70}, () => `<i class="star" style="left:${Math.random() * 100}%;top:${Math.random() * 100}%;animation-delay:${(Math.random() * 3).toFixed(2)}s"></i>`).join('');
+    const faces = S.people.map((p, i) => `<div class="f" style="animation-delay:${(i * .2).toFixed(1)}s">${avHtml(p.name)}${esc(p.name)}</div>`).join('');
+    const u = voteUrl();
+    const words = esc(S.title).split(' ');
+    const roman = (S.sub.match(/^\s*([IVXLC]+)\s+(.*)$/) || []);
+    return `<div class="intro" data-act="intro-go" data-primary>
+      <div class="beam" style="left:10%"></div><div class="beam b2" style="left:45%"></div><div class="beam b3" style="left:75%"></div>${stars}
+      <button class="btn sm fs" data-act="fullscreen">⛶ Pantalla completa</button>
+      <div class="t1">${words.map(w => `<span>${w}</span>`).join('')}</div>
+      <div class="t2">${roman[1] ? `<div class="roman">${esc(roman[1])}</div><div class="aniv">${esc(roman[2])}<small>${new Date().toLocaleDateString('es-ES', {day: 'numeric', month: 'long', year: 'numeric'}).toUpperCase()}</small></div>` : `<div class="aniv">${esc(S.sub)}</div>`}</div>
+      <div class="faces">${faces}</div>
+      ${u ? `<div class="iqr"><div class="qr">${qrSvg(u)}</div><div style="margin-top:.4em">📱 Escanea para unirte</div></div>` : ''}
+      <div class="go">PULSA ESPACIO PARA EMPEZAR</div></div>`;
+  }
   function render(){
+    if (introOn) { $('#app').innerHTML = vIntro(); save(); broadcast(); return; }
     const views = {setup: vSetup, disc: vDisc, general: vGeneral, gala: vGala, final: vFinal, hof: vHof, acum: vAcum, tb: vTb, hist: vHist};
     $('#app').innerHTML = (views[S.phase] || vSetup)();
     animate = false; tickTimer(); save(); broadcast();
@@ -3100,6 +3144,9 @@ function hostApp(){
     final: () => { S.phase = 'final'; },
     'to-gala': () => { S.phase = 'gala'; },
     csv: () => { downloadCsv(); return false; },
+    'intro-go': () => { introOn = false; whoosh(); },
+    intro: () => { introOn = true; fanfare(); },
+    fullscreen: () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch(e) {} return false; },
     'tb-pick': el => { S.tb.pick = el.dataset.v; tone(660, .1); },
     'tb-roulette': () => { const cards = [...document.querySelectorAll('[data-tb]')]; let i = 0, n = 18 + Math.floor(Math.random() * TIEBREAKS.length);
       const step = () => { cards.forEach(c => c.classList.remove('sel')); cards[i % cards.length].classList.add('sel'); tone(500 + (i % 4) * 120, .06, 'square', .05);

@@ -2780,12 +2780,12 @@ function hostApp(){
     DISCS.forEach(d => { const p = points(d, S.disc[d.id]); if (p) for (const id in t) t[id] += p[id] || 0; });
     return t;
   }
-  function options(voterId){ const ds = DS(); return ids().filter(id => id !== voterId && !((D().type === 'simppa' || D().type === 'normal') && ds.abst[id])); }
+  function options(voterId){ const ds = DS(); return ids().filter(id => id !== voterId && !(D().type === 'simppa' && ds.abst[id])); }
   function needed(voterId, zeros = []){ return options(voterId).filter(id => !zeros.includes(id)).length; }
 
   function compute(){
     const d = D(), ds = DS(), all = ids();
-    if (d.type === 'normal') { ds.votePts = votePoints(ds.votes, all.length); const ranked = all.filter(id => !ds.abst[id]); const rp = rankPoints(ds.votePts, ranked); ds.base = {}; all.forEach(id => ds.base[id] = ds.abst[id] ? 0 : rp[id]); }
+    if (d.type === 'normal') { ds.votePts = votePoints(ds.votes, all.length); ds.base = rankPoints(ds.votePts, all); }
     else if (d.type === 'simppa') {
       ds.votePts = votePoints(ds.votes, all.length);
       const ranked = all.filter(id => !ds.abst[id]); const rp = rankPoints(ds.votePts, ranked);
@@ -2862,7 +2862,7 @@ function hostApp(){
     const prevBtn = S.idx > 0 ? `<button class="btn" data-act="prev">⬅ Anterior</button>` : `<button class="btn" data-act="home">⚙️ Inicio</button>`;
     if (ds.step === 'intro') {
       body = `<div class="splash"><div class="demoji">${d.emoji}</div><h1>${esc(d.name)}</h1><p>${esc(d.desc)}</p><div class="kind">${KIND[d.type]}</div></div>`;
-      if (d.type === 'simppa' || d.type === 'normal') body += `<div class="card" style="max-width:1100px;margin:0 auto"><h2>🚫 Abstenciones · ${d.type === 'simppa' ? '¿quién ha sido 0 simp?' : '¿quién no participa en esta disciplina?'} (no se le podrá votar y se lleva 0)</h2>
+      if (d.type === 'simppa') body += `<div class="card" style="max-width:1100px;margin:0 auto"><h2>🚫 Abstenciones · ¿quién ha sido 0 simp? (no se le podrá votar)</h2>
           <div class="chips">${S.people.map(p => `<button class="chip ${ds.abst[p.id] ? 'sel' : ''}" data-act="abst" data-id="${p.id}">${ds.abst[p.id] ? '🚫 ' : ''}${esc(p.name)}</button>`).join('')}</div></div>`;
       bar = `${prevBtn}<span class="sp"></span><button class="btn pri" data-act="${isVote ? 'open' : 'input'}" data-primary>${isVote ? '🗳️ Abrir votación' : '✍️ Empezar a puntuar'}</button>`;
     }
@@ -3275,8 +3275,8 @@ function hostApp(){
     const ov = $('#overlay'); const m = manual; const ds = DS();
     let html = `<div class="modal"><h2>✋ Voto manual</h2><p class="muted">¿Quién vota?</p><div class="chips">${S.people.map(p => `<button class="chip ${m.voter === p.id ? 'sel' : ''}" data-m="voter" data-id="${p.id}">${ds.votes[p.id] ? '✅ ' : ''}${esc(p.name)}</button>`).join('')}</div>`;
     if (m.voter) { const opts = options(m.voter), need = needed(m.voter, m.zeros), N = S.people.length, simp = D().type === 'simppa';
-      html += `<p class="muted">Toca en orden del ${simp ? 'más simp' : 'mejor'} al ${simp ? 'menos' : 'peor'} (1º = ${N - 1} pts)${simp ? ' · 💤 = 0 simp' : ''}</p><div class="chips">${opts.map(id => { const k = m.picks.indexOf(id), z = m.zeros.includes(id);
-        return `<span class="chip ${k >= 0 ? 'sel' : ''}" style="${z ? 'opacity:.5' : ''}"><button data-m="pick" data-id="${id}">${k >= 0 ? (k + 1) + 'º · ' : ''}${nm(id)}${k >= 0 ? ' (' + (N - 1 - k) + ')' : ''}${z ? ' · 0' : ''}</button>${simp ? ` <button data-m="zero" data-id="${id}">💤</button>` : ''}</span>`; }).join('')}</div>`;
+      html += `<p class="muted">Toca en orden del ${simp ? 'más simp' : 'mejor'} al ${simp ? 'menos' : 'peor'} (1º = ${N - 1} pts)${simp ? ' · 💤 = 0 simp' : ' · 💤 = no ha hecho nada (0)'}</p><div class="chips">${opts.map(id => { const k = m.picks.indexOf(id), z = m.zeros.includes(id);
+        return `<span class="chip ${k >= 0 ? 'sel' : ''}" style="${z ? 'opacity:.5' : ''}"><button data-m="pick" data-id="${id}">${k >= 0 ? (k + 1) + 'º · ' : ''}${nm(id)}${k >= 0 ? ' (' + (N - 1 - k) + ')' : ''}${z ? ' · 0' : ''}</button> <button data-m="zero" data-id="${id}">💤</button></span>`; }).join('')}</div>`;
       html += `<div style="display:flex;gap:.6em;justify-content:flex-end"><button class="btn" data-m="cancel">Cancelar</button><button class="btn pri" data-m="save" ${m.picks.length === need ? '' : 'disabled'}>Guardar voto</button></div>`;
     } else html += `<div style="text-align:right"><button class="btn" data-m="cancel">Cancelar</button></div>`;
     ov.innerHTML = html + '</div>'; ov.classList.add('on');
@@ -3346,7 +3346,7 @@ function hostApp(){
     const voting = inDisc && ds && ds.step === 'voting';
     return {t: 'state', title: S.title, sub: S.sub, people: S.people.map(p => ({id: p.id, name: p.name})),
       voting, disc: inDisc ? {id: d.id, name: d.name, emoji: d.emoji, type: d.type} : null,
-      abst: voting && (d.type === 'simppa' || d.type === 'normal') ? Object.keys(ds.abst).filter(k => ds.abst[k]) : [],
+      abst: voting && d.type === 'simppa' ? Object.keys(ds.abst).filter(k => ds.abst[k]) : [],
       voted: voting ? Object.keys(ds.votes) : [], remain: deadline ? Math.max(0, deadline - Date.now()) : 0, phase: S.phase,
       game: S.phase === 'tb' && S.tb.game ? {players: S.tb.game.players, running: !!S.tb.game.start && !S.tb.game.end, stopped: Object.keys(S.tb.game.res || {})} : null,
       speech: S.phase === 'final' && S.speechReq ? {for: galaOrder().filter(r => r.pos === 1).map(r => r.id), done: false} : null};
@@ -3369,7 +3369,7 @@ function hostApp(){
       if (S.phase !== 'disc' || !ds || ds.step !== 'voting' || m.disc !== d.id) return fail('La votación ya está cerrada');
       if (!P(m.voter)) return fail('Participante desconocido');
       const opts = options(m.voter);
-      const zeros = d.type === 'simppa' && Array.isArray(m.zeros) ? [...new Set(m.zeros.map(String))] : [];
+      const zeros = Array.isArray(m.zeros) ? [...new Set(m.zeros.map(String))] : [];
       const picks = Array.isArray(m.picks) ? m.picks.map(String) : [];
       const need = needed(m.voter, zeros);
       if (zeros.some(z => !opts.includes(z)) || picks.length !== need || new Set(picks).size !== need || picks.some(p => !opts.includes(p) || zeros.includes(p))) return fail('Voto no válido');
@@ -3439,9 +3439,9 @@ function phoneApp(){
         h += `<div class="ph-disc"><div class="demoji">${d.emoji}</div><h1>${esc(d.name)}</h1>${simp ? '<p style="color:var(--red)">¡En negativo! 1º = el MÁS simp</p>' : ''}<div id="ptimer" class="timer" style="font-size:1.6em"></div></div>`;
         if (hasVoted && !editing) { h += `<div class="wait" style="padding:1.5em 1em"><span class="e">✅</span><h2>¡Voto enviado!</h2><p class="muted">Hasta que se cierre puedes cambiarlo.</p><button class="btn" style="margin-top:1em" data-act="edit">✏️ Cambiar mi voto</button></div>`; showEmoji = true; }
         else {
-          h += `<p class="center muted" style="margin-bottom:.8em">Toca en orden, del ${simp ? 'más simp' : 'mejor'} al ${simp ? 'menos simp' : 'peor'}. El 1º recibe ${N - 1} pts, el 2º ${N - 2}…${simp ? '<br>💤 = no ha sido nada simp (0 pts)' : ''}</p><div class="pick">${opts.map(p => { const k = picks.indexOf(p.id), z = zeros.includes(p.id);
+          h += `<p class="center muted" style="margin-bottom:.8em">Toca en orden, del ${simp ? 'más simp' : 'mejor'} al ${simp ? 'menos simp' : 'peor'}. El 1º recibe ${N - 1} pts, el 2º ${N - 2}…${simp ? '<br>💤 = no ha sido nada simp (0 pts)' : '<br>💤 = no ha hecho absolutamente nada (0 pts)'}</p><div class="pick">${opts.map(p => { const k = picks.indexOf(p.id), z = zeros.includes(p.id);
             const cls = k === 0 ? 's1' : k === 1 ? 's2' : k === 2 ? 's3' : k > 2 ? 's4' : '';
-            return `<div style="display:flex;gap:.4em"><button style="flex:1;${z ? 'opacity:.45' : ''}" class="${cls}" data-pick="${p.id}"><span class="md">${k >= 0 ? (k + 1) + 'º' : z ? '0' : ''}</span>${esc(p.name)}<span style="margin-left:auto;color:var(--mut);font-size:.8em">${k >= 0 ? (N - 1 - k) + ' pts' : z ? '0 pts' : ''}</span></button>${simp ? `<button class="${z ? 's3' : ''}" style="flex:none;width:3.2em;justify-content:center" data-zero="${p.id}">💤</button>` : ''}</div>`; }).join('')}</div>`;
+            return `<div style="display:flex;gap:.4em"><button style="flex:1;${z ? 'opacity:.45' : ''}" class="${cls}" data-pick="${p.id}"><span class="md">${k >= 0 ? (k + 1) + 'º' : z ? '0' : ''}</span>${esc(p.name)}<span style="margin-left:auto;color:var(--mut);font-size:.8em">${k >= 0 ? (N - 1 - k) + ' pts' : z ? '0 pts' : ''}</span></button><button class="${z ? 's3' : ''}" style="flex:none;width:3.2em;justify-content:center" data-zero="${p.id}">💤</button></div>`; }).join('')}</div>`;
           h += `<div class="bar">${picks.length || zeros.length ? '<button class="btn" data-act="clear">Borrar</button>' : ''}<button class="btn pri" data-act="send" ${picks.length === need && !sending ? '' : 'disabled'}>📨 Enviar voto</button></div>`;
         }
       } else {

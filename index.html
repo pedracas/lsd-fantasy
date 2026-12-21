@@ -2753,12 +2753,12 @@ function hostApp(){
     DISCS.forEach(d => { const p = points(d, S.disc[d.id]); if (p) for (const id in t) t[id] += p[id] || 0; });
     return t;
   }
-  function options(voterId){ const ds = DS(); return ids().filter(id => id !== voterId && !(D().type === 'simppa' && ds.abst[id])); }
+  function options(voterId){ const ds = DS(); return ids().filter(id => id !== voterId && !((D().type === 'simppa' || D().type === 'normal') && ds.abst[id])); }
   function needed(voterId, zeros = []){ return options(voterId).filter(id => !zeros.includes(id)).length; }
 
   function compute(){
     const d = D(), ds = DS(), all = ids();
-    if (d.type === 'normal') { ds.votePts = votePoints(ds.votes, all.length); ds.base = rankPoints(ds.votePts, all); }
+    if (d.type === 'normal') { ds.votePts = votePoints(ds.votes, all.length); const ranked = all.filter(id => !ds.abst[id]); const rp = rankPoints(ds.votePts, ranked); ds.base = {}; all.forEach(id => ds.base[id] = ds.abst[id] ? 0 : rp[id]); }
     else if (d.type === 'simppa') {
       ds.votePts = votePoints(ds.votes, all.length);
       const ranked = all.filter(id => !ds.abst[id]); const rp = rankPoints(ds.votePts, ranked);
@@ -2835,7 +2835,7 @@ function hostApp(){
     const prevBtn = S.idx > 0 ? `<button class="btn" data-act="prev">⬅ Anterior</button>` : `<button class="btn" data-act="home">⚙️ Inicio</button>`;
     if (ds.step === 'intro') {
       body = `<div class="splash"><div class="demoji">${d.emoji}</div><h1>${esc(d.name)}</h1><p>${esc(d.desc)}</p><div class="kind">${KIND[d.type]}</div></div>`;
-      if (d.type === 'simppa') body += `<div class="card" style="max-width:1100px;margin:0 auto"><h2>🚫 Abstenciones · ¿quién ha sido 0 simp? (no se le podrá votar)</h2>
+      if (d.type === 'simppa' || d.type === 'normal') body += `<div class="card" style="max-width:1100px;margin:0 auto"><h2>🚫 Abstenciones · ${d.type === 'simppa' ? '¿quién ha sido 0 simp?' : '¿quién no participa en esta disciplina?'} (no se le podrá votar y se lleva 0)</h2>
           <div class="chips">${S.people.map(p => `<button class="chip ${ds.abst[p.id] ? 'sel' : ''}" data-act="abst" data-id="${p.id}">${ds.abst[p.id] ? '🚫 ' : ''}${esc(p.name)}</button>`).join('')}</div></div>`;
       bar = `${prevBtn}<span class="sp"></span><button class="btn pri" data-act="${isVote ? 'open' : 'input'}" data-primary>${isVote ? '🗳️ Abrir votación' : '✍️ Empezar a puntuar'}</button>`;
     }
@@ -2879,7 +2879,7 @@ function hostApp(){
   }
   const ctr = (id, v) => `<div class="ctr"><button class="btn" data-act="dec" data-id="${id}">−</button><span class="v">${v}</span><button class="btn" data-act="inc" data-id="${id}">＋</button></div>`;
 
-  function ordered(pts, d, ds){ if (d && d.type === 'simppa') return [...ids()].sort((a, b) => (!!ds.abst[a] - !!ds.abst[b]) || (pts[a] - pts[b])); return [...ids()].sort((a, b) => pts[b] - pts[a]); }
+  function ordered(pts, d, ds){ if (d && d.type === 'simppa') return [...ids()].sort((a, b) => (!!ds.abst[a] - !!ds.abst[b]) || (pts[a] - pts[b])); return [...ids()].sort((a, b) => (pts[b] - pts[a]) || ((ds && !!ds.abst[a]) - (ds && !!ds.abst[b]))); }
   function results(d, ds){
     const pts = points(d, ds), ord = ordered(pts, d, ds), N = ord.length;
     const isVote = d.type === 'normal' || d.type === 'simppa';
@@ -3299,7 +3299,7 @@ function hostApp(){
     const voting = inDisc && ds && ds.step === 'voting';
     return {t: 'state', title: S.title, sub: S.sub, people: S.people.map(p => ({id: p.id, name: p.name})),
       voting, disc: inDisc ? {id: d.id, name: d.name, emoji: d.emoji, type: d.type} : null,
-      abst: voting && d.type === 'simppa' ? Object.keys(ds.abst).filter(k => ds.abst[k]) : [],
+      abst: voting && (d.type === 'simppa' || d.type === 'normal') ? Object.keys(ds.abst).filter(k => ds.abst[k]) : [],
       voted: voting ? Object.keys(ds.votes) : [], remain: deadline ? Math.max(0, deadline - Date.now()) : 0, phase: S.phase,
       game: S.phase === 'tb' && S.tb.game ? {players: S.tb.game.players, running: !!S.tb.game.start && !S.tb.game.end, stopped: Object.keys(S.tb.game.res || {})} : null,
       speech: S.phase === 'final' && S.speechReq ? {for: galaOrder().filter(r => r.pos === 1).map(r => r.id), done: false} : null};
